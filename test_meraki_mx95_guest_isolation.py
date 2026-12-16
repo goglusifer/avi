@@ -59,6 +59,19 @@ class TestMerakiMX95GuestIsolation(unittest.TestCase):
         self.assertEqual(merged[1]["comment"], mod.DENY_RFC1918_COMMENT)
         self.assertEqual(merged[2]["comment"], "Custom corp rule")
 
+    def test_get_default_rule_syslog_enabled(self) -> None:
+        self.assertTrue(
+            mod.get_default_rule_syslog_enabled(
+                [{"comment": "Default rule", "syslogEnabled": True}]
+            )
+        )
+        self.assertFalse(
+            mod.get_default_rule_syslog_enabled(
+                [{"comment": "Default rule", "syslogEnabled": False}]
+            )
+        )
+        self.assertFalse(mod.get_default_rule_syslog_enabled([]))
+
     def test_dry_run_prints_payload_without_api_key(self) -> None:
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):

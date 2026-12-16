@@ -79,6 +79,14 @@ def build_guest_isolation_rules(
     ]
 
 
+def get_default_rule_syslog_enabled(existing_rules: list[dict[str, Any]]) -> bool:
+    """Return the existing syslogEnabled setting of the MX95 implicit Default rule."""
+    for rule in existing_rules:
+        if rule.get("comment") == "Default rule":
+            return bool(rule.get("syslogEnabled", False))
+    return False
+
+
 def merge_rules(
     guest_rules: list[dict[str, Any]],
     existing_rules: list[dict[str, Any]],
@@ -165,8 +173,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--syslog-default-rule",
-        action="store_true",
-        help="Enable syslog logging on the MX95 implicit default allow rule.",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            "Explicitly enable or disable syslog logging on the MX95 implicit default "
+            "allow rule. When omitted, preserves the existing setting (or false with --replace-all)."
+        ),
     )
     parser.add_argument(
         "--replace-all",
@@ -211,9 +223,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     url = build_l3_rules_url(args.base_url, args.network_id)
+    effective_syslog_default = (
+        args.syslog_default_rule if args.syslog_default_rule is not None else False
+    )
     payload: dict[str, Any] = {
         "rules": guest_rules,
-        "syslogDefaultRule": args.syslog_default_rule,
+        "syslogDefaultRule": effective_syslog_default,
     }
 
     if args.dry_run:
@@ -231,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
                 "srcCidr": "Any",
                 "destPort": "Any",
                 "destCidr": "Any",
-                "syslogEnabled": args.syslog_default_rule,
+                "syslogEnabled": effective_syslog_default,
             },
         }
         print(json.dumps(output, indent=2))
@@ -249,6 +264,10 @@ def main(argv: list[str] | None = None) -> int:
             current = meraki_request("GET", url, args.api_key)
             existing_rules = current.get("rules", [])
             payload["rules"] = merge_rules(guest_rules, existing_rules)
+            if args.syslog_default_rule is None:
+                payload["syslogDefaultRule"] = get_default_rule_syslog_enabled(
+                    existing_rules
+                )
 
         result = meraki_request("PUT", url, args.api_key, payload=payload)
     except RuntimeError as exc:
