@@ -152,8 +152,8 @@ Delete the file afterwards, because it holds readable passwords.
 ### Let other office computers open it
 
 Run `./start.sh --lan` (or `start-windows.cmd --lan`). The app then uses HTTPS and prints its addresses.
-Browsers warn about its self-made certificate. To avoid that, set `VCC_CERT_FILE` and `VCC_CERT_KEY_FILE` to
-your own. The firewall must allow ports 8443 to 8451. macOS or Windows may ask, and that can need an
+Browsers warn about its self-made certificate. To avoid that, set both `VCC_CERT_FILE` and `VCC_CERT_KEY_FILE`
+to your own. The firewall must allow ports 8443 to 8451. macOS or Windows may ask, and that can need an
 administrator. The device pages use ports 8444 to 8451, and some browsers show the warning for each port.
 
 ### Settings

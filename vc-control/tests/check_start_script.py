@@ -1,9 +1,13 @@
-"""Runs the start script of this system twice: the second start must find the data of the first."""
+"""Runs the start script of this system twice: the second start must find the data of the first.
+
+It uses a temporary data folder. `--default-folder` uses the real one of this user, for test machines only.
+"""
 
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -42,6 +46,16 @@ def run_once(environment: dict[str, str]) -> None:
         sys.exit(f"The start script ended with code {code}.")
 
 
-run_once(os.environ | {"VCC_ADMIN_PASSWORD": LOGIN["password"]})
-run_once(dict(os.environ))
+try:
+    urllib.request.urlopen(f"{URL}/health", timeout=2)
+except OSError:
+    pass
+else:
+    sys.exit("Something already answers on port 8443. Stop it first.")
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+    environment = dict(os.environ)
+    if "--default-folder" not in sys.argv:
+        environment["VCC_DATA_DIR"] = folder
+    run_once(environment | {"VCC_ADMIN_PASSWORD": LOGIN["password"]})
+    run_once(environment)
 print("Started, stopped and started again with the same login.")

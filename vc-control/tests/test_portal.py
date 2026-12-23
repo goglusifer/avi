@@ -1,6 +1,9 @@
 import httpx
 import pytest
 
+from vccontrol.adapters import Target
+from vccontrol.portal import _rewrite
+
 from .conftest import PASSWORD, RunningApp, wait_for
 
 
@@ -55,3 +58,28 @@ def test_portal_closes_when_the_admin_signs_out(app, admin, simulate):
     wait_for(lambda: not app.state.gateway.open)
     row = app.state.db.one("SELECT detail FROM audit WHERE action = 'portal_close'")
     assert row["detail"] == "signed out of the app"
+
+
+def test_closing_one_page_keeps_the_others(app, admin, simulate):
+    admin.add(simulate())
+    second = app.client()
+    with browser() as tab, browser() as other:
+        page, kept = tab.get(open_portal(admin)), other.get(open_portal(second))
+        admin.post("/devices/1/portal/close", port=str(page.url.port))
+        assert "is closed" in tab.get(page.url).text
+        assert "Signed in as" in other.get(kept.url).text
+
+
+@pytest.mark.parametrize("port, link, expected", [
+    (443, "https://192.168.1.2", "http://own:1"),
+    (443, "https://192.168.1.2/a", "http://own:1/a"),
+    (443, "https://192.168.1.2:443?a", "http://own:1?a"),
+    (443, "wss://192.168.1.2", "ws://own:1"),
+    (443, "https://192.168.1.20/", "https://192.168.1.20/"),
+    (443, "https://192.168.1.2:8080/", "https://192.168.1.2:8080/"),
+    (9441, "https://192.168.1.2:9441", "http://own:1"),
+    (9441, "https://192.168.1.2/", "https://192.168.1.2/"),
+])
+def test_links_to_the_device_point_to_the_app(port, link, expected):
+    target = Target("192.168.1.2", port, "https", "admin", "", None, "")
+    assert _rewrite(f'<a href="{link}">', target, "http://own:1") == f'<a href="{expected}">'

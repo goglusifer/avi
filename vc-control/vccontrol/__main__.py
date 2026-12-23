@@ -77,17 +77,18 @@ def prepare_certificate(settings: Settings) -> None:
     create_certificate(settings.cert_file, settings.cert_key_file, local_names(), "VC Control")
 
 
-def already_running(settings: Settings) -> bool:
+def running_scheme(settings: Settings) -> str:
+    """How to reach a copy of this app that already runs, or an empty string."""
     for scheme in ("http", "https"):
         try:
             # Only asks this computer whether the port is this app, so the certificate is not checked.
             reply = httpx.get(f"{scheme}://127.0.0.1:{settings.port}/health", verify=False, timeout=3,
                               trust_env=False)
             if reply.text == "vccontrol":
-                return True
+                return scheme
         except httpx.HTTPError:
             pass
-    return False
+    return ""
 
 
 def open_sockets(settings: Settings) -> list[socket.socket]:
@@ -115,12 +116,15 @@ def open_browser(url: str) -> None:
 
 
 def serve(settings: Settings, browser: bool) -> None:
-    url = f"{settings.scheme}://127.0.0.1:{settings.port}"
-    if already_running(settings):
+    if running := running_scheme(settings):
+        url = f"{running}://127.0.0.1:{settings.port}"
         print(f"VC Control is already running: {url}")
+        if running != settings.scheme:
+            print("To change who can open it, stop it first. Then start it again.")
         if browser:
             open_browser(url)
         return
+    url = f"{settings.scheme}://127.0.0.1:{settings.port}"
     prepare(settings)
     sockets = open_sockets(settings)
     options = {}

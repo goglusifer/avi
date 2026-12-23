@@ -1,6 +1,7 @@
 #!/bin/sh
 # Starts VC Control for this user on macOS or Linux. On a Mac, double-click start-mac.command instead.
 set -e
+umask 077
 cd "$(dirname "$0")"
 
 is_mac=""

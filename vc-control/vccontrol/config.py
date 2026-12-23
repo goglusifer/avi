@@ -52,6 +52,8 @@ class Settings:
     session_max_seconds: int = 12 * 60 * 60
 
     def __post_init__(self) -> None:
+        if bool(self.cert_file) != bool(self.cert_key_file):
+            raise ValueError("Set VCC_CERT_FILE and VCC_CERT_KEY_FILE together, or neither.")
         self.data_dir = Path(self.data_dir)
         self.key_file = Path(self.key_file or self.data_dir / "secret.key")
         self.cert_file = Path(self.cert_file or self.data_dir / "app-cert.pem")

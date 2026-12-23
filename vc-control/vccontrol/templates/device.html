@@ -54,7 +54,7 @@
   <form method="post" action="/devices/{{ device.id }}/portal" target="_blank" rel="noopener">{{ token() }}
     <button class="primary">Open device portal, signed in</button></form>
   <p class="hint">{{ adapter.portal_note }}</p>
-  {% for portal in portals %}<form method="post" action="/devices/{{ device.id }}/portal/close" class="row">{{ token() }}
+  {% for portal in portals %}<form method="post" action="/devices/{{ device.id }}/portal/close" class="row">{{ token() }}<input type="hidden" name="port" value="{{ portal.port }}">
     <span class="hint">Open for {{ portal.username }}</span><button>Close it</button></form>{% endfor %}
   {% elif not adapter.needs_login %}<p class="hint">{{ adapter.portal_note }}</p>
   {% elif not user.can('admin') %}<p class="hint">Opening it signed in needs the admin role.</p>{% endif %}

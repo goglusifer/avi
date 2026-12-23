@@ -6,7 +6,9 @@ import time
 
 import pytest
 
+from vccontrol.__main__ import running_scheme
 from vccontrol.adapters import offline_hint
+from vccontrol.config import Settings
 
 from .conftest import PASSWORD, RunningApp, wait_for
 
@@ -245,3 +247,19 @@ def test_blocked_local_network_on_a_mac_is_explained(monkeypatch):
     assert offline_hint(TimeoutError()) == ""
     monkeypatch.setattr(sys, "platform", "linux")
     assert offline_hint(wrapped) == ""
+
+
+def test_a_second_start_finds_the_running_app(app):
+    other = Settings(data_dir=app.settings.data_dir, port=app.settings.port, lan=True)
+    assert running_scheme(other) == "http"
+
+
+def test_own_certificate_needs_both_files(tmp_path):
+    with pytest.raises(ValueError, match="together"):
+        Settings(data_dir=tmp_path, cert_key_file=tmp_path / "own.pem")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows protects the user's folder instead")
+def test_only_this_user_can_read_the_data(app):
+    files = list(app.settings.data_dir.glob("vccontrol.db*")) + [app.settings.key_file]
+    assert len(files) > 2 and all(file.stat().st_mode & 0o077 == 0 for file in files)

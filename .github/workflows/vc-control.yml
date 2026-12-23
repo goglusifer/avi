@@ -56,7 +56,7 @@ jobs:
           python-version: "3.14"
       - name: First start and second start
         shell: bash
-        run: python tests/check_start_script.py
+        run: python tests/check_start_script.py --default-folder
       - name: Double-click file in Terminal
         if: runner.os == 'macOS'
         run: |

@@ -674,7 +674,12 @@ async def portal_close(request: Request) -> Response:
     row = find_device(request)
     if row is None:
         return not_found(request)
-    await request.app.state.vcc.gateway.close_where("closed in the app", device_id=row["id"])
+    form = await request.form()
+    try:
+        port = int(str(form.get("port", "")))
+    except ValueError:
+        return not_found(request)
+    await request.app.state.vcc.gateway.close_where("closed in the app", device_id=row["id"], port=port)
     flash(request, "Device page closed.")
     return RedirectResponse(f"/devices/{row['id']}", 303)
 

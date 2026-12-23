@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import re
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -352,13 +353,13 @@ def _rewrite(text: str, target: Target, own_origin: str) -> str:
     """Point absolute links to the device back to this gateway."""
     host = f"[{target.host}]" if ":" in target.host else target.host
     own_socket = "ws" + own_origin.removeprefix("http")
+    standard = target.port in (80, 443)
     for scheme, port, replacement in (
         ("https", 443, own_origin), ("wss", 443, own_socket), ("http", 80, own_origin), ("ws", 80, own_socket),
     ):
-        text = text.replace(f"{scheme}://{host}:{target.port}", replacement)
-        if target.port in (80, 443):
-            text = text.replace(f"{scheme}://{host}:{port}", replacement)
-            text = text.replace(f"{scheme}://{host}/", replacement + "/")
+        # A link without a port means the standard one. The end check keeps 192.168.1.2 out of 192.168.1.20.
+        pattern = f"(?::{target.port}|:{port})?" if standard else f":{target.port}"
+        text = re.sub(rf"{scheme}://{re.escape(host)}{pattern}(?![\w:-]|\.\w)", replacement, text)
     return text
 
 
