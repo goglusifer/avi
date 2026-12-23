@@ -193,8 +193,10 @@ and Intel, but these points need a person at a Mac:
 
 ## Development
 
+Needs Python 3.11 or newer. On a Mac, use the python.org Python, not Apple's `python3`, which is too old.
+
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest ruff
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest ruff
 .venv/bin/python -m pytest && .venv/bin/ruff check .
 ```
 
