@@ -11,7 +11,7 @@
 {% if groups %}
 <nav class="chips" aria-label="Groups">
   <a href="/" {% if not group_id %}aria-current="page"{% endif %}>All</a>
-  {% for group in groups %}<a href="/?group={{ group.id }}" {% if group_id == group.id %}aria-current="page"{% endif %}>{{ group.name }} <small>{{ group.size }}</small></a>{% endfor %}
+  {% for group in groups %}<a href="/?group={{ group.id }}" {% if group_id == group.id %}aria-current="page"{% endif %}>{{ group.name }} <small>({{ group.size }})</small></a>{% endfor %}
 </nav>
 {% endif %}
 {% if not devices %}
