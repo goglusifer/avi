@@ -24,7 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, python: "3.14" }
           - { os: macos-15-intel, python: "3.14" }
           - { os: windows-latest, python: "3.14" }
           - { os: ubuntu-latest, python: "3.11" }
@@ -46,7 +45,7 @@ jobs:
       matrix:
         os: [macos-15, macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       VCC_NO_PAUSE: "1"
     steps:
@@ -66,3 +65,11 @@ jobs:
             sleep 1
           done
           exit 1
+      # Apple silicon runs the tests in this job as well. Only one such runner is
+      # served promptly per run, and jobs queued much longer are cancelled.
+      - name: Run tests (Apple silicon)
+        if: always() && matrix.os == 'macos-15'
+        run: |
+          python -m pip install --quiet --disable-pip-version-check --only-binary :all: pytest ruff
+          python -m ruff check .
+          python -m pytest -q
