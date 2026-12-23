@@ -15,7 +15,7 @@ URL = "http://127.0.0.1:8443"
 LOGIN = {"username": "admin", "password": "start-script-check"}
 
 
-def wait_for_app(running: bool) -> None:
+def wait_for_app(process: subprocess.Popen, running: bool) -> None:
     for _ in range(180):
         try:
             answers = urllib.request.urlopen(f"{URL}/health", timeout=2).read() == b"vccontrol"
@@ -23,6 +23,8 @@ def wait_for_app(running: bool) -> None:
             answers = False
         if answers == running:
             return
+        if running and process.poll() is not None:
+            sys.exit(f"The start script ended early with code {process.returncode}.")
         time.sleep(1)
     sys.exit(f"The app did not {'start' if running else 'stop'}.")
 
@@ -30,12 +32,12 @@ def wait_for_app(running: bool) -> None:
 def run_once(environment: dict[str, str]) -> None:
     script = ["cmd", "/c", "start-windows.cmd"] if sys.platform == "win32" else ["./start.sh"]
     process = subprocess.Popen(script, cwd=FOLDER, env=environment, stdin=subprocess.DEVNULL)
-    wait_for_app(True)
+    wait_for_app(process, True)
     browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
     page = browser.open(f"{URL}/login", urllib.parse.urlencode(LOGIN).encode()).read().decode()
     token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
     browser.open(f"{URL}/stop", urllib.parse.urlencode({"csrf": token}).encode())
-    wait_for_app(False)
+    wait_for_app(process, False)
     if code := process.wait(30):
         sys.exit(f"The start script ended with code {code}.")
 

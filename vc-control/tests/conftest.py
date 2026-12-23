@@ -117,7 +117,7 @@ def simulate(tmp_path):
 
     def start(profile="x32-zoom", **options):
         device = SimulatedDevice(
-            profile, free_ports(1)[0], folder=tmp_path, reboot_seconds=2, **options
+            profile, free_ports(1)[0], folder=tmp_path, reboot_seconds=6, **options
         ).start()
         devices.append(device)
         return device

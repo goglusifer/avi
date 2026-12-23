@@ -54,9 +54,8 @@ def prepare(settings: Settings, reset_admin: bool = False) -> None:
         first = db.one("SELECT 1 FROM users WHERE role = 'admin' AND disabled = 0") is None
         if first or reset_admin:
             print("Create the first admin login for VC Control." if first else "Reset an admin login.")
-            name = os.environ.get("VCC_ADMIN_USER") or (
-                input("Username [admin]: ").strip() if sys.stdin.isatty() else ""
-            ) or "admin"
+            asks = sys.stdin.isatty() and "VCC_ADMIN_PASSWORD" not in os.environ
+            name = os.environ.get("VCC_ADMIN_USER") or (asks and input("Username [admin]: ").strip()) or "admin"
             db.run(
                 "INSERT INTO users (username, role, password_hash) VALUES (?, 'admin', ?) ON CONFLICT (username)"
                 " DO UPDATE SET role = 'admin', disabled = 0, password_hash = excluded.password_hash",
