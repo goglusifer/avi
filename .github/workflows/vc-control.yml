@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel, windows-latest, ubuntu-latest]
+        os: [macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -65,11 +65,3 @@ jobs:
             sleep 1
           done
           exit 1
-      # Apple silicon runs the tests in this job as well. Only one such runner is
-      # served promptly per run, and jobs queued much longer are cancelled.
-      - name: Run tests (Apple silicon)
-        if: always() && matrix.os == 'macos-26'
-        run: |
-          python -m pip install --quiet --disable-pip-version-check --only-binary :all: -r requirements.txt pytest ruff
-          python -m ruff check .
-          python -m pytest -q

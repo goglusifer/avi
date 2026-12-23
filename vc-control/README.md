@@ -170,8 +170,8 @@ administrator. The device pages use ports 8444 to 8451, and some browsers show t
 
 ## What still needs a real test
 
-**On a real Mac.** No Mac was available. Automatic checks run on GitHub's macOS machines, both Apple silicon
-and Intel, but these points need a person at a Mac:
+**On a real Mac.** No Mac was available. Automatic checks run on GitHub's Intel Mac machines, starting the
+app the same way a person does and opening the start file in Terminal, but these points need a person at a Mac:
 
 - [ ] The Gatekeeper block and **Open Anyway** for a downloaded ZIP
 - [ ] Reaching a device on the office network, with and without a Local Network question
