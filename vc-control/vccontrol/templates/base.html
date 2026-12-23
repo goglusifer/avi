@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - VC Control</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+{% macro badge(state, label) %}<span class="badge {{ state }}" data-state>{{ label }}</span>{% endmacro %}
+{% if user %}
+<header class="top">
+  <a class="brand" href="/">VC Control</a>
+  <nav>
+    <a href="/">Devices</a>
+    <a href="/groups">Groups</a>
+    {% if user.can('admin') %}<a href="/users">Users</a><a href="/audit">Audit log</a>{% endif %}
+  </nav>
+  <a class="who" href="/account">{{ user.username }} <small>{{ user.role }}</small></a>
+  <form method="post" action="/logout">{{ csrf() }}<button class="link">Sign out</button></form>
+  {% if can_stop %}<form method="post" action="/stop" data-confirm="Stop VC Control? Device pages opened from it will close.">{{ csrf() }}<button>Stop VC Control</button></form>{% endif %}
+</header>
+{% endif %}
+<p class="stopped" id="stopped" hidden>VC Control is not running, so this page is out of date. Start it again, then reload.</p>
+<main class="{% block width %}{% endblock %}">
+  {% for kind, message in flashes %}<p class="flash {{ kind }}" role="status">{{ message }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

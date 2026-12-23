@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}New certificate{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<section class="card"><h1>{{ device.name }} has a different certificate</h1>
+  <p>This is normal after a factory reset or some updates. It can also mean that another device answers at this address.</p>
+  <p>Before</p><p class="code">{{ device.fingerprint }}</p><p>Now</p><p class="code">{{ presented }}</p>
+  <form method="post" class="row"><input type="hidden" name="csrf" value="{{ user.csrf }}"><input type="hidden" name="fingerprint" value="{{ presented }}">
+    <button class="danger">Approve the new certificate</button> <a href="/devices/{{ device.id }}">Cancel</a></form></section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<section class="card"><h1>{{ title }} {{ devices|length }} device{{ 's' if devices|length != 1 }}?</h1>
+  <ul>{% for device in devices %}<li>{{ device.name }}{% if device.room %}, {{ device.room }}{% endif %}</li>{% endfor %}</ul>
+  <p class="flash warn">Devices that report a call are skipped. In Zoom or Google Meet, some devices do not report calls, so a reboot can end a meeting.</p>
+  <form method="post" action="/bulk" class="row"><input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="confirmed" value="yes"><input type="hidden" name="group" value="{{ group }}">
+    {% for device in devices %}<input type="hidden" name="device" value="{{ device.id }}">{% endfor %}
+    <button class="danger">{{ title }}</button> <a href="/">Cancel</a></form></section>
+{% endblock %}

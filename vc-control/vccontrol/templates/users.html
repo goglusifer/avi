@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+{% macro roles(current) %}<select name="role" aria-label="Role">{% for role in ('viewer', 'operator', 'admin') %}<option {% if role == current %}selected{% endif %}>{{ role }}</option>{% endfor %}</select>{% endmacro %}
+{% block content %}
+<section class="card"><h1>Users</h1>
+  <p class="hint">Viewer sees devices. Operator can also mute, set volume and reboot. Admin can also manage devices, passwords, device pages and users.</p>
+  {% for item in users %}<form method="post" class="row">{{ token() }}<input type="hidden" name="id" value="{{ item.id }}">
+    <b class="name">{{ item.username }}</b>{{ roles(item.role) }}
+    <label><input type="checkbox" name="disabled" value="1" {% if item.disabled %}checked{% endif %}> Disabled</label>
+    <input type="password" name="password" placeholder="New password (optional)" autocomplete="new-password" aria-label="New password for {{ item.username }}"><button>Save</button></form>{% endfor %}</section>
+<section class="card"><h2>Add a user</h2>
+  <form method="post" class="row">{{ token() }}<input type="hidden" name="action" value="add">
+    <label>Username <input name="username" required maxlength="60" autocomplete="off"></label>
+    <label>Password <input type="password" name="password" minlength="{{ min_password }}" required autocomplete="new-password"></label>{{ roles('viewer') }}<button class="primary">Add</button></form></section>
+{% endblock %}
