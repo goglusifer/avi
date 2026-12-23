@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Import result{% endblock %}
+{% block content %}
+<section class="card table"><h1>Import result</h1>
+  <table><thead><tr><th>Line</th><th>Name</th><th>Result</th><th>Message</th></tr></thead><tbody>
+  {% for row, result, message in results %}<tr><td>{{ row.line }}</td><td>{{ row.values.name }}</td><td><span class="badge {{ result }}">{{ {'ok': 'Added', 'failed': 'Failed', 'skipped': 'Skipped'}[result] }}</span></td><td>{{ message }}</td></tr>{% endfor %}</tbody></table>
+  <p><a href="/">Back to devices</a></p></section>
+{% endblock %}

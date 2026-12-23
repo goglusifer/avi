@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Import devices{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Devices</a></p>
+<section class="card table"><h1>Import devices from CSV</h1>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+{% if rows %}
+  {% set good = rows|rejectattr('error')|list|length %}
+  <p>{{ good }} of {{ rows|length }} lines can be imported. Each device is tested first, and only devices that pass are added.</p>
+  <table><thead><tr><th>Line</th><th>Name</th><th>IP address</th><th>Type</th><th>Check</th></tr></thead><tbody>
+  {% for row in rows %}<tr><td>{{ row.line }}</td><td>{{ row.values.name }}</td><td>{{ row.values.ip }}</td><td>{{ row.values.type or 'poly' }}</td><td>{{ row.error or 'Ready' }}</td></tr>{% endfor %}</tbody></table>
+  <form method="post" class="row"><input type="hidden" name="csrf" value="{{ user.csrf }}"><input type="hidden" name="plan" value="{{ plan }}">
+    <button class="primary" {% if not good %}disabled{% endif %}>Test and import {{ good }}</button> <a href="/devices/import">Choose another file</a></form>
+{% else %}
+  <form method="post" enctype="multipart/form-data" class="row"><input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file"><button class="primary">Preview</button></form>
+  <p>The first line names the columns. <b>name</b> and <b>ip</b> are required. Poly devices also need <b>username</b> and <b>password</b>.</p>
+  <p class="code">{{ columns|join(',') }}<br>Board room,192.168.1.20,poly,admin,device-password,,Floor 2,zoom,Floor 2;Zoom rooms</p>
+  <p class="hint">Types: {{ adapters|join(', ') }}. Apps: {{ platforms|join(', ') }}. The file contains passwords in readable form, so delete it after the import.</p>
+{% endif %}</section>
+{% endblock %}

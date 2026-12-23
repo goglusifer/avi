@@ -1,0 +1,7 @@
+<label>Name <input name="name" value="{{ values.name or '' }}" maxlength="100" required></label>
+<label>Room <input name="room" value="{{ values.room or '' }}" maxlength="100"></label>
+<label>Groups <input name="groups" value="{{ values.groups or '' }}" list="group-names"><small>Separate several with commas.</small></label>
+<datalist id="group-names">{% for group in groups %}<option value="{{ group.name }}">{% endfor %}</datalist>
+<label>Meeting app
+  <select name="platform"><option value="">Not known</option>
+  {% for key, platform in platforms.items() %}<option value="{{ key }}" {% if values.platform == key %}selected{% endif %}>{{ platform.label }}</option>{% endfor %}</select></label>

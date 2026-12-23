@@ -1,0 +1,45 @@
+"""Runs the start script of this system twice: the second start must find the data of the first."""
+
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from http.cookiejar import CookieJar
+from pathlib import Path
+
+FOLDER = Path(__file__).parent.parent
+URL = "http://127.0.0.1:8443"
+LOGIN = {"username": "admin", "password": "start-script-check"}
+
+
+def wait_for_app(running: bool) -> None:
+    for _ in range(180):
+        try:
+            answers = urllib.request.urlopen(f"{URL}/health", timeout=2).read() == b"vccontrol"
+        except OSError:
+            answers = False
+        if answers == running:
+            return
+        time.sleep(1)
+    sys.exit(f"The app did not {'start' if running else 'stop'}.")
+
+
+def run_once(environment: dict[str, str]) -> None:
+    script = ["cmd", "/c", "start-windows.cmd"] if sys.platform == "win32" else ["./start.sh"]
+    process = subprocess.Popen(script, cwd=FOLDER, env=environment, stdin=subprocess.DEVNULL)
+    wait_for_app(True)
+    browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+    page = browser.open(f"{URL}/login", urllib.parse.urlencode(LOGIN).encode()).read().decode()
+    token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
+    browser.open(f"{URL}/stop", urllib.parse.urlencode({"csrf": token}).encode())
+    wait_for_app(False)
+    if code := process.wait(30):
+        sys.exit(f"The start script ended with code {code}.")
+
+
+run_once(os.environ | {"VCC_ADMIN_PASSWORD": LOGIN["password"]})
+run_once(dict(os.environ))
+print("Started, stopped and started again with the same login.")

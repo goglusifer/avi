@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Devices</a></p>
+<section class="card table" {% if not job.done %}data-reload{% endif %}>
+  <h1>{{ job.title }}</h1>
+  <p>{% if job.done %}Finished.{% else %}Working: {{ job.outcomes|length }} of {{ job.total }} done.{% endif %}</p>
+  <table><thead><tr><th>Device</th><th>Result</th><th>Message</th></tr></thead><tbody>
+  {% for item in job.outcomes|sort(attribute='device') %}<tr><td><a href="/devices/{{ item.device_id }}">{{ item.device }}</a></td><td><span class="badge {{ item.result }}">{{ {'ok': 'Done', 'failed': 'Failed', 'skipped': 'Skipped'}[item.result] }}</span></td><td>{{ item.message }}</td></tr>{% endfor %}
+  </tbody></table></section>
+{% endblock %}

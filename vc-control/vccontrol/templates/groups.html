@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+<section class="card"><h1>Groups</h1>
+  {% for group in groups %}<div class="row">
+    {% if user.can('admin') %}<form method="post" class="row">{{ token() }}<input type="hidden" name="id" value="{{ group.id }}"><input name="name" value="{{ group.name }}" aria-label="Group name" required><button>Rename</button></form>
+    <form method="post" data-confirm="Delete the group {{ group.name }}? Its devices stay.">{{ token() }}<input type="hidden" name="id" value="{{ group.id }}"><button name="action" value="delete">Delete</button></form>{% else %}<b>{{ group.name }}</b>{% endif %}
+    <a href="/?group={{ group.id }}">{{ group.size }} device{{ 's' if group.size != 1 }}</a></div>{% else %}<p>No groups yet.</p>{% endfor %}
+  {% if user.can('admin') %}<h2>Add a group</h2><form method="post" class="row">{{ token() }}<input name="name" aria-label="New group name" required maxlength="60"><button class="primary">Add</button></form>
+  <p class="hint">Put a device in a group from its Edit page.</p>{% endif %}</section>
+{% endblock %}

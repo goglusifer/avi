@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "base.html" import badge %}
+{% block title %}Devices{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Devices</h1>
+  {% if user.can('admin') %}
+  <span><a class="button" href="/devices/import">Import CSV</a> <a class="button primary" href="/devices/new">Add device</a></span>
+  {% endif %}
+</div>
+{% if groups %}
+<nav class="chips" aria-label="Groups">
+  <a href="/" {% if not group_id %}aria-current="page"{% endif %}>All</a>
+  {% for group in groups %}<a href="/?group={{ group.id }}" {% if group_id == group.id %}aria-current="page"{% endif %}>{{ group.name }} <small>{{ group.size }}</small></a>{% endfor %}
+</nav>
+{% endif %}
+{% if not devices %}
+<section class="card empty">
+  <h2>No devices {{ 'in this group' if group_id else 'yet' }}</h2>
+  <p>{% if user.can('admin') %}Add a device with its IP address and admin login.{% else %}An admin can add devices.{% endif %}</p>
+</section>
+{% else %}
+<form method="post" action="/bulk" id="bulk">
+  <input type="hidden" name="csrf" value="{{ user.csrf }}">
+  <input type="hidden" name="group" value="{{ group_id or '' }}">
+  {% if user.can('operator') %}
+  <div class="bar">
+    <label>Action
+      <select name="action" id="bulk-action">{% for key, label in bulk_actions.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label id="bulk-value" hidden>Level <input name="value" type="number" min="0" max="100" value="40"></label>
+    <button name="scope" value="selected">Apply to selected</button>
+    {% if group_id %}<button name="scope" value="group" class="primary">Apply to whole group</button>{% endif %}
+  </div>
+  {% endif %}
+  <div class="card table">
+  <table id="devices">
+    <thead><tr>
+      {% if user.can('operator') %}<th><input type="checkbox" id="all" aria-label="Select all"></th>{% endif %}
+      <th>Device</th><th>Status</th><th>Microphones</th><th>Meeting app</th><th>Address</th><th>Checked</th>
+    </tr></thead>
+    <tbody>
+    {% for device in devices %}{% set item = live[device.id] %}
+    <tr data-id="{{ device.id }}">
+      {% if user.can('operator') %}<td><input type="checkbox" name="device" value="{{ device.id }}" aria-label="Select {{ device.name }}"></td>{% endif %}
+      <td><a href="/devices/{{ device.id }}"><b>{{ device.name }}</b></a>
+        <small>{{ [device.room, device.model or adapters[device.kind].label]|select|join(', ') }}{% for name in memberships.get(device.id, []) %} <i class="tag">{{ name }}</i>{% endfor %}</small></td>
+      <td>{{ badge(item.state, item.label) }}<small data-message>{{ item.message }}</small></td>
+      <td data-muted>{{ '' if item.muted is none else ('Muted' if item.muted else 'On') }}</td>
+      <td data-app>{{ item.app }}</td>
+      <td>{{ device.host }}{% if device.port != 443 %}:{{ device.port }}{% endif %}</td>
+      <td data-checked>{{ item.checked }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

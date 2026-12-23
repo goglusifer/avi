@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Your account{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<section class="card"><h1>Change your password</h1>
+  <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+    <label>New password <input type="password" name="new" minlength="{{ min_password }}" autocomplete="new-password" required></label>
+    <label>Type it again <input type="password" name="repeat" minlength="{{ min_password }}" autocomplete="new-password" required></label>
+    <button class="primary">Change password</button></form></section>
+{% endblock %}

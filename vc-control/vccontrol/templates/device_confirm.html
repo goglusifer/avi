@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "base.html" import badge %}
+{% block title %}Save device{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Save {{ pending.name }}?</h1>
+  <p>{{ badge(trial.status.state, labels[trial.status.state]) }} {{ pending.connection.host }}, port {{ pending.connection.port }}</p>
+  {% if trial.status.model %}<p>{{ trial.status.model }}, software {{ trial.status.firmware }}, serial number {{ trial.status.serial }}</p>{% endif %}
+  {% for warning in trial.status.warnings %}<p class="flash warn">{{ warning }}</p>{% endfor %}
+  {% if trial.fingerprint %}
+  <p>The app will accept only this certificate for this device:</p>
+  <p class="code">{{ trial.fingerprint }}</p>
+  <p class="hint">On a network you do not trust, compare it with the certificate shown on the device's own page.</p>
+  {% endif %}
+  <form method="post" action="/devices/new" class="row">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}"><input type="hidden" name="pending" value="{{ token }}">
+    <button class="primary">Save device</button> <a href="/devices/new">Cancel</a>
+  </form>
+</section>
+{% endblock %}

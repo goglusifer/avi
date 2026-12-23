@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "base.html" import badge %}
+{% block title %}{{ device.name }}{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+{% macro act(action, label, confirm='', class='') %}
+<form method="post" action="/devices/{{ device.id }}/action" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+  {{ token() }}<input type="hidden" name="action" value="{{ action }}"><button class="{{ class }}">{{ label }}</button></form>
+{% endmacro %}
+{% block content %}
+<p class="crumb"><a href="/">Devices</a></p>
+<div class="head" data-id="{{ device.id }}">
+  <h1>{{ device.name }} {{ badge(overview.state, overview.label) }}</h1>
+  <span>
+    {% if user.can('operator') %}<form method="post" action="/devices/{{ device.id }}/retry">{{ token() }}<button>Check now</button></form>{% endif %}
+    {% if user.can('admin') %}<a class="button" href="/devices/{{ device.id }}/edit">Edit</a>{% endif %}
+  </span>
+</div>
+{% if overview.message %}<p class="flash error">{{ overview.message }}</p>{% endif %}
+{% if overview.state == 'cert_changed' and user.can('admin') %}
+<form method="post" action="/devices/{{ device.id }}/trust">{{ token() }}<button>Review the new certificate</button></form>
+{% endif %}
+{% if status %}{% for warning in status.warnings %}<p class="flash warn">{{ warning }}</p>{% endfor %}{% endif %}
+
+<div class="grid">
+<section class="card">
+  <h2>Controls</h2>
+  {% if status and status.capabilities %}
+    {% if user.can('operator') %}
+    {% if 'mute' in status.capabilities %}
+    <div class="row"><span>Microphones <b>{{ 'Not reported' if status.muted is none else ('Muted' if status.muted else 'On') }}</b></span>
+      {{ act('mute', 'Mute') }}{{ act('unmute', 'Unmute') }}</div>
+    {% endif %}
+    {% if 'volume' in status.capabilities %}
+    <form method="post" action="/devices/{{ device.id }}/action" class="row">{{ token() }}
+      <input type="hidden" name="action" value="volume">
+      <label>Volume <input type="number" name="value" min="0" max="100" value="{{ status.volume }}" required></label><button>Set</button></form>
+    {% endif %}
+    {% if 'reboot' in status.capabilities %}
+    {% set call = 'The device is in a call. The reboot will end it.' if status.in_call else ('The device does not report whether it is in a meeting. A reboot would end one.' if status.in_call is none else 'The device is not in a call.') %}
+    <div class="row"><span>Restart</span>{{ act('reboot', 'Reboot', 'Reboot ' ~ device.name ~ '? ' ~ call, 'danger') }}
+      {% if 'reboot_paired' in status.capabilities %}{{ act('reboot_paired', 'Reboot with touch controller', 'Reboot ' ~ device.name ~ ' and its paired devices? ' ~ call, 'danger') }}{% endif %}</div>
+    {% endif %}
+    {% for note in status.notes.values() %}<p class="hint">{{ note }}</p>{% endfor %}
+    {% else %}<p class="hint">Your role can view devices but not control them.</p>{% endif %}
+    {% for name, why in status.unavailable.items() %}<p class="hint"><b>{{ name }} is not available.</b> {{ why }}</p>{% endfor %}
+  {% elif status or overview.state == 'unmonitored' %}
+    <p class="hint">This app has no controls for this device type. Use the device page or the vendor portal.</p>
+  {% else %}<p class="hint">Controls appear when the device answers.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Device page</h2>
+  {% if user.can('admin') and 'portal' in (status.capabilities if status else []) %}
+  <form method="post" action="/devices/{{ device.id }}/portal" target="_blank" rel="noopener">{{ token() }}
+    <button class="primary">Open device portal, signed in</button></form>
+  <p class="hint">{{ adapter.portal_note }}</p>
+  {% for portal in portals %}<form method="post" action="/devices/{{ device.id }}/portal/close" class="row">{{ token() }}
+    <span class="hint">Open for {{ portal.username }}</span><button>Close it</button></form>{% endfor %}
+  {% elif not adapter.needs_login %}<p class="hint">{{ adapter.portal_note }}</p>
+  {% elif not user.can('admin') %}<p class="hint">Opening it signed in needs the admin role.</p>{% endif %}
+  {% if direct_url %}<p><a href="{{ direct_url }}" target="_blank" rel="noopener noreferrer">Open the device page directly</a> <small>asks for the device login</small></p>{% endif %}
+  {% if adapter.cloud_link %}<p><a href="{{ adapter.cloud_link[1] }}" target="_blank" rel="noopener noreferrer">{{ adapter.cloud_link[0] }}</a> <small>asks for that service's login</small></p>{% endif %}
+  {% if device.kind.startswith('poly') %}<p><a href="https://lens.poly.com" target="_blank" rel="noopener noreferrer">Poly Lens</a> <small>asks for your Lens login</small></p>{% endif %}
+  {% if platform and platform.portal_url %}<p><a href="{{ platform.portal_url }}" target="_blank" rel="noopener noreferrer">{{ platform.portal_name }}</a> <small>asks for that service's login</small></p>
+  <p class="hint">{{ platform.portal_help }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Details</h2>
+  <dl>
+    <dt>Type</dt><dd>{{ adapter.label }}</dd>
+    <dt>Model</dt><dd>{{ device.model or 'Not reported' }}</dd>
+    <dt>Address</dt><dd>{{ device.host }}, port {{ device.port }}</dd>
+    <dt>Room</dt><dd>{{ device.room or 'Not set' }}</dd>
+    <dt>Groups</dt><dd>{{ groups|join(', ') or 'None' }}</dd>
+    <dt>Meeting app</dt><dd>{{ overview.app or 'Not known. Set it under Edit.' }}</dd>
+    <dt>Software</dt><dd>{{ device.firmware or 'Not reported' }}</dd>
+    <dt>Serial number</dt><dd>{{ device.serial or 'Not reported' }}</dd>
+    <dt>In a call</dt><dd>{{ 'Not reported' if not status or status.in_call is none else ('Yes' if status.in_call else 'No') }}</dd>
+    <dt>Last answered</dt><dd>{{ ago(device.last_seen) }}</dd>
+    {% if status %}{% for name, value in status.checks %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}{% endif %}
+  </dl>
+</section>
+
+{% if status and status.paired %}
+<section class="card">
+  <h2>Paired devices</h2>
+  {% for item in status.paired %}<p><b>{{ item.name }}</b> {{ item.state }}<br><small>{{ [item.ip, item.serial and 'serial ' ~ item.serial, item.firmware and 'software ' ~ item.firmware]|select|join(', ') }}</small></p>{% endfor %}
+  <p class="hint">A paired TC8 or TC10 takes its settings from this device.</p>
+</section>
+{% endif %}
+
+{% if user.can('admin') %}
+<section class="card">
+  <h2>Admin password</h2>
+  {% if device.pending_secret %}
+  <p class="flash warn">An earlier change was not confirmed. The old and the new password are both kept.</p>
+  <form method="post" action="/devices/{{ device.id }}/password">{{ token() }}<input type="hidden" name="step" value="check"><button>Check which password works</button></form>
+  {% elif status and 'password' in status.capabilities %}
+  <form method="post" action="/devices/{{ device.id }}/password" class="stack" data-confirm="Change the admin password on {{ device.name }}?">{{ token() }}
+    <label>New password <input type="password" name="new" minlength="8" autocomplete="new-password" required></label>
+    <label>Type it again <input type="password" name="repeat" minlength="8" autocomplete="new-password" required></label>
+    <button>Change on the device</button></form>
+  <p class="hint">If Poly Lens or a provisioning service also sets this password, it may change it back.</p>
+  {% else %}<p class="hint">{{ adapter.password_help }}</p>
+  {% if adapter.needs_login %}<p class="hint">After changing it there, enter the new one under <a href="/devices/{{ device.id }}/edit">Edit</a>.</p>{% endif %}{% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}

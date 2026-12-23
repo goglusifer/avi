@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ device.name }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+<p class="crumb"><a href="/devices/{{ device.id }}">{{ device.name }}</a></p>
+<section class="card"><h1>Edit {{ device.name }}</h1>
+  <form method="post" class="stack">{{ token() }}<input type="hidden" name="part" value="details">
+    {% set values = {'name': device.name, 'room': device.room, 'groups': groups|join(', '), 'platform': device.platform} %}
+    {% set groups = all_groups %}
+    {% include "_device_fields.html" %}
+    <button class="primary">Save</button></form></section>
+<section class="card"><h2>Connection</h2>
+  <form method="post" class="stack">{{ token() }}<input type="hidden" name="part" value="connection">
+    <label>IP address <input name="host" value="{{ device.host }}" required></label>
+    <label>Port <input name="port" type="number" min="1" max="65535" value="{{ device.port }}" required></label>
+    {% if adapter.needs_login %}
+    <label>Device admin username <input name="username" value="{{ device.username }}" autocomplete="off" required></label>
+    <label>Device admin password <input name="password" type="password" autocomplete="new-password" required><small>Type it again for any change here. The saved one is never shown.</small></label>
+    {% endif %}
+    <button>Test and save</button></form></section>
+<section class="card"><h2>Remove</h2>
+  <form method="post" action="/devices/{{ device.id }}/delete" data-confirm="Remove {{ device.name }} from this app?">{{ token() }}<button class="danger">Remove device</button></form>
+  <p class="hint">This changes nothing on the device. The audit log is kept.</p></section>
+{% endblock %}
