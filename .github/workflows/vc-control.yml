@@ -70,6 +70,6 @@ jobs:
       - name: Run tests (Apple silicon)
         if: always() && matrix.os == 'macos-15'
         run: |
-          python -m pip install --quiet --disable-pip-version-check --only-binary :all: pytest ruff
+          python -m pip install --quiet --disable-pip-version-check --only-binary :all: -r requirements.txt pytest ruff
           python -m ruff check .
           python -m pytest -q
